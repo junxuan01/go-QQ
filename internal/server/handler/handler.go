@@ -1,0 +1,345 @@
+package handler
+
+import (
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/guoxiangwen/go-QQ/internal/models"
+	"github.com/guoxiangwen/go-QQ/internal/server/service"
+	"github.com/guoxiangwen/go-QQ/pkg/websocket"
+)
+
+// Handler HTTP处理器
+type Handler struct {
+	userService    service.UserService
+	messageService service.MessageService
+	hub            *websocket.Hub
+}
+
+// NewHandler 创建新的处理器
+func NewHandler(userService service.UserService, messageService service.MessageService, hub *websocket.Hub) *Handler {
+	return &Handler{
+		userService:    userService,
+		messageService: messageService,
+		hub:            hub,
+	}
+}
+
+// Register 用户注册
+// @Summary 用户注册
+// @Description 创建新用户账户
+// @Tags 用户管理
+// @Accept json
+// @Produce json
+// @Param request body models.RegisterRequest true "注册请求"
+// @Success 201 {object} models.APIResponse{data=models.User} "注册成功"
+// @Failure 400 {object} models.APIResponse "请求参数错误"
+// @Router /api/register [post]
+func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		h.writeError(w, http.StatusMethodNotAllowed, "方法不允许")
+		return
+	}
+
+	var req models.RegisterRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		h.writeError(w, http.StatusBadRequest, "请求体格式错误")
+		return
+	}
+
+	user, err := h.userService.Register(&req)
+	if err != nil {
+		h.writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	h.writeResponse(w, http.StatusCreated, "注册成功", user)
+}
+
+// Login 用户登录
+// @Summary 用户登录
+// @Description 用户登录获取访问令牌
+// @Tags 用户管理
+// @Accept json
+// @Produce json
+// @Param request body models.LoginRequest true "登录请求"
+// @Success 200 {object} models.APIResponse{data=models.AuthResponse} "登录成功"
+// @Failure 401 {object} models.APIResponse "用户名或密码错误"
+// @Router /api/login [post]
+func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		h.writeError(w, http.StatusMethodNotAllowed, "方法不允许")
+		return
+	}
+
+	var req models.LoginRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		h.writeError(w, http.StatusBadRequest, "请求体格式错误")
+		return
+	}
+
+	authResp, err := h.userService.Login(&req)
+	if err != nil {
+		h.writeError(w, http.StatusUnauthorized, err.Error())
+		return
+	}
+
+	h.writeResponse(w, http.StatusOK, "登录成功", authResp)
+}
+
+// GetProfile 获取用户资料
+// @Summary 获取用户资料
+// @Description 获取当前登录用户的详细信息
+// @Tags 用户管理
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} models.APIResponse{data=models.User} "获取成功"
+// @Failure 401 {object} models.APIResponse "未授权"
+// @Router /api/profile [get]
+func (h *Handler) GetProfile(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		h.writeError(w, http.StatusMethodNotAllowed, "方法不允许")
+		return
+	}
+
+	userID := h.getUserIDFromContext(r)
+	if userID == "" {
+		h.writeError(w, http.StatusUnauthorized, "未授权")
+		return
+	}
+
+	user, err := h.userService.GetProfile(userID)
+	if err != nil {
+		h.writeError(w, http.StatusNotFound, err.Error())
+		return
+	}
+
+	h.writeResponse(w, http.StatusOK, "获取成功", user)
+}
+
+// SendMessage 发送消息
+// @Summary 发送消息
+// @Description 向指定用户或群组发送消息
+// @Tags 消息管理
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param request body models.SendMessageRequest true "消息发送请求"
+// @Success 201 {object} models.APIResponse{data=models.Message} "消息发送成功"
+// @Failure 400 {object} models.APIResponse "请求参数错误"
+// @Failure 401 {object} models.APIResponse "未授权"
+// @Router /api/messages [post]
+func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		h.writeError(w, http.StatusMethodNotAllowed, "方法不允许")
+		return
+	}
+
+	userID := h.getUserIDFromContext(r)
+	if userID == "" {
+		h.writeError(w, http.StatusUnauthorized, "未授权")
+		return
+	}
+
+	var req models.SendMessageRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		h.writeError(w, http.StatusBadRequest, "请求体格式错误")
+		return
+	}
+
+	message, err := h.messageService.SendMessage(&req, userID)
+	if err != nil {
+		h.writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
+	// 通过WebSocket发送消息给接收者
+	if req.ToUserID != "" {
+		wsMessage := models.WebSocketMessage{
+			Type: "message",
+			Data: message,
+		}
+		if data, err := json.Marshal(wsMessage); err == nil {
+			h.hub.SendToUser(req.ToUserID, data)
+		}
+	}
+
+	h.writeResponse(w, http.StatusCreated, "消息发送成功", message)
+}
+
+// GetMessages 获取消息历史
+// @Summary 获取消息历史
+// @Description 获取与指定用户的聊天消息历史记录
+// @Tags 消息管理
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Param other_user_id query string true "对方用户ID"
+// @Param limit query int false "返回消息数量限制，默认20，最大100"
+// @Param offset query int false "偏移量，默认0"
+// @Success 200 {object} models.APIResponse{data=[]models.Message} "获取成功"
+// @Failure 400 {object} models.APIResponse "请求参数错误"
+// @Failure 401 {object} models.APIResponse "未授权"
+// @Failure 500 {object} models.APIResponse "服务器内部错误"
+// @Router /api/messages [get]
+func (h *Handler) GetMessages(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		h.writeError(w, http.StatusMethodNotAllowed, "方法不允许")
+		return
+	}
+
+	userID := h.getUserIDFromContext(r)
+	if userID == "" {
+		h.writeError(w, http.StatusUnauthorized, "未授权")
+		return
+	}
+
+	otherUserID := r.URL.Query().Get("other_user_id")
+	if otherUserID == "" {
+		h.writeError(w, http.StatusBadRequest, "缺少对方用户ID")
+		return
+	}
+
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	if limit <= 0 || limit > 100 {
+		limit = 20
+	}
+
+	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	if offset < 0 {
+		offset = 0
+	}
+
+	messages, err := h.messageService.GetMessageHistory(userID, otherUserID, limit, offset)
+	if err != nil {
+		h.writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	h.writeResponse(w, http.StatusOK, "获取成功", messages)
+}
+
+// GetOnlineUsers 获取在线用户列表
+// @Summary 获取在线用户列表
+// @Description 获取当前在线的所有用户信息
+// @Tags 用户管理
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 200 {object} models.APIResponse{data=models.OnlineUsersResponse} "获取成功"
+// @Failure 401 {object} models.APIResponse "未授权"
+// @Failure 500 {object} models.APIResponse "服务器内部错误"
+// @Router /api/users/online [get]
+func (h *Handler) GetOnlineUsers(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		h.writeError(w, http.StatusMethodNotAllowed, "方法不允许")
+		return
+	}
+
+	userID := h.getUserIDFromContext(r)
+	if userID == "" {
+		h.writeError(w, http.StatusUnauthorized, "未授权")
+		return
+	}
+
+	users, err := h.userService.GetOnlineUsers()
+	if err != nil {
+		h.writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	response := models.OnlineUsersResponse{
+		Users: make([]models.User, len(users)),
+		Count: len(users),
+	}
+
+	for i, user := range users {
+		response.Users[i] = *user
+	}
+
+	h.writeResponse(w, http.StatusOK, "获取成功", response)
+}
+
+// WebSocket WebSocket连接处理
+// @Summary WebSocket连接
+// @Description 建立WebSocket连接，用于实时消息推送
+// @Tags WebSocket
+// @Accept json
+// @Produce json
+// @Security BearerAuth
+// @Success 101 {string} string "升级到WebSocket协议"
+// @Failure 401 {object} models.APIResponse "未授权"
+// @Router /api/ws [get]
+func (h *Handler) WebSocket(w http.ResponseWriter, r *http.Request) {
+	userID := h.getUserIDFromContext(r)
+	if userID == "" {
+		h.writeError(w, http.StatusUnauthorized, "未授权")
+		return
+	}
+
+	h.hub.ServeWS(w, r, userID)
+}
+
+// AuthMiddleware 认证中间件
+func (h *Handler) AuthMiddleware(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		authHeader := r.Header.Get("Authorization")
+		if authHeader == "" {
+			h.writeError(w, http.StatusUnauthorized, "缺少认证令牌")
+			return
+		}
+
+		// 提取Bearer token
+		parts := strings.SplitN(authHeader, " ", 2)
+		if len(parts) != 2 || parts[0] != "Bearer" {
+			h.writeError(w, http.StatusUnauthorized, "认证令牌格式错误")
+			return
+		}
+
+		token := parts[1]
+		user, err := h.userService.ValidateToken(token)
+		if err != nil {
+			h.writeError(w, http.StatusUnauthorized, "无效的认证令牌")
+			return
+		}
+
+		// 将用户ID存储到请求上下文中（这里简化处理，使用Header）
+		r.Header.Set("X-User-ID", user.ID)
+		next(w, r)
+	}
+}
+
+// writeResponse 写入成功响应
+func (h *Handler) writeResponse(w http.ResponseWriter, statusCode int, message string, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(statusCode)
+
+	response := models.APIResponse{
+		Code:    statusCode,
+		Message: message,
+		Data:    data,
+	}
+
+	json.NewEncoder(w).Encode(response)
+}
+
+// writeError 写入错误响应
+func (h *Handler) writeError(w http.ResponseWriter, statusCode int, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(statusCode)
+
+	response := models.APIResponse{
+		Code:    statusCode,
+		Message: message,
+	}
+
+	json.NewEncoder(w).Encode(response)
+}
+
+// getUserIDFromContext 从请求上下文获取用户ID
+func (h *Handler) getUserIDFromContext(r *http.Request) string {
+	return r.Header.Get("X-User-ID")
+}

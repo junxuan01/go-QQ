@@ -1,0 +1,393 @@
+basePath: /
+definitions:
+  models.APIResponse:
+    properties:
+      code:
+        description: 响应码
+        type: integer
+      data:
+        description: 响应数据
+      message:
+        description: 响应消息
+        type: string
+    type: object
+  models.AuthResponse:
+    properties:
+      expire_at:
+        description: 过期时间戳
+        type: integer
+      token:
+        description: JWT令牌
+        type: string
+      user:
+        allOf:
+        - $ref: '#/definitions/models.User'
+        description: 用户信息
+    type: object
+  models.LoginRequest:
+    properties:
+      password:
+        description: 密码
+        type: string
+      username:
+        description: 用户名
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  models.Message:
+    properties:
+      content:
+        description: 消息内容
+        type: string
+      create_at:
+        description: 发送时间
+        type: string
+      from_user_id:
+        description: 发送者ID
+        type: string
+      id:
+        description: 消息唯一标识
+        type: string
+      room_id:
+        description: 房间ID（群聊，可选）
+        type: string
+      status:
+        description: 消息状态：sent, delivered, read
+        type: string
+      to_user_id:
+        description: 接收者ID（私聊）
+        type: string
+      type:
+        description: 消息类型：text, image, file
+        type: string
+    type: object
+  models.OnlineUsersResponse:
+    properties:
+      count:
+        description: 在线用户数量
+        type: integer
+      users:
+        description: 在线用户列表
+        items:
+          $ref: '#/definitions/models.User'
+        type: array
+    type: object
+  models.RegisterRequest:
+    properties:
+      nickname:
+        description: 昵称
+        maxLength: 50
+        minLength: 1
+        type: string
+      password:
+        description: 密码
+        minLength: 6
+        type: string
+      username:
+        description: 用户名
+        maxLength: 20
+        minLength: 3
+        type: string
+    required:
+    - nickname
+    - password
+    - username
+    type: object
+  models.SendMessageRequest:
+    properties:
+      content:
+        description: 消息内容
+        maxLength: 1000
+        type: string
+      room_id:
+        description: 房间ID（群聊）
+        type: string
+      to_user_id:
+        description: 接收者ID（私聊）
+        type: string
+      type:
+        description: 消息类型
+        enum:
+        - text
+        - image
+        - file
+        type: string
+    required:
+    - content
+    - type
+    type: object
+  models.User:
+    properties:
+      avatar:
+        description: 头像URL
+        type: string
+      create_at:
+        description: 创建时间
+        type: string
+      id:
+        description: 用户唯一标识
+        type: string
+      nickname:
+        description: 昵称
+        type: string
+      status:
+        description: 在线状态：online, offline, away
+        type: string
+      update_at:
+        description: 更新时间
+        type: string
+      username:
+        description: 用户名
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: your-email@example.com
+    name: guoxiangwen
+    url: https://github.com/guoxiangwen/go-QQ
+  description: 一个使用 Go 语言开发的简单聊天软件 API
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: https://github.com/guoxiangwen/go-QQ
+  title: Go-QQ API
+  version: "1.0"
+paths:
+  /api/login:
+    post:
+      consumes:
+      - application/json
+      description: 用户登录获取访问令牌
+      parameters:
+      - description: 登录请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.LoginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 登录成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/models.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.AuthResponse'
+              type: object
+        "401":
+          description: 用户名或密码错误
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+      summary: 用户登录
+      tags:
+      - 用户管理
+  /api/messages:
+    get:
+      consumes:
+      - application/json
+      description: 获取与指定用户的聊天消息历史记录
+      parameters:
+      - description: 对方用户ID
+        in: query
+        name: other_user_id
+        required: true
+        type: string
+      - description: 返回消息数量限制，默认20，最大100
+        in: query
+        name: limit
+        type: integer
+      - description: 偏移量，默认0
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 获取成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/models.APIResponse'
+            - properties:
+                data:
+                  items:
+                    $ref: '#/definitions/models.Message'
+                  type: array
+              type: object
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+        "401":
+          description: 未授权
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+        "500":
+          description: 服务器内部错误
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: 获取消息历史
+      tags:
+      - 消息管理
+    post:
+      consumes:
+      - application/json
+      description: 向指定用户或群组发送消息
+      parameters:
+      - description: 消息发送请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.SendMessageRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: 消息发送成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/models.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.Message'
+              type: object
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+        "401":
+          description: 未授权
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: 发送消息
+      tags:
+      - 消息管理
+  /api/profile:
+    get:
+      consumes:
+      - application/json
+      description: 获取当前登录用户的详细信息
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 获取成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/models.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.User'
+              type: object
+        "401":
+          description: 未授权
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: 获取用户资料
+      tags:
+      - 用户管理
+  /api/register:
+    post:
+      consumes:
+      - application/json
+      description: 创建新用户账户
+      parameters:
+      - description: 注册请求
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/models.RegisterRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: 注册成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/models.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.User'
+              type: object
+        "400":
+          description: 请求参数错误
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+      summary: 用户注册
+      tags:
+      - 用户管理
+  /api/users/online:
+    get:
+      consumes:
+      - application/json
+      description: 获取当前在线的所有用户信息
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: 获取成功
+          schema:
+            allOf:
+            - $ref: '#/definitions/models.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/models.OnlineUsersResponse'
+              type: object
+        "401":
+          description: 未授权
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+        "500":
+          description: 服务器内部错误
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: 获取在线用户列表
+      tags:
+      - 用户管理
+  /api/ws:
+    get:
+      consumes:
+      - application/json
+      description: 建立WebSocket连接，用于实时消息推送
+      produces:
+      - application/json
+      responses:
+        "101":
+          description: 升级到WebSocket协议
+          schema:
+            type: string
+        "401":
+          description: 未授权
+          schema:
+            $ref: '#/definitions/models.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: WebSocket连接
+      tags:
+      - WebSocket
+schemes:
+- http
+- https
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer" followed by a space and JWT token.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
