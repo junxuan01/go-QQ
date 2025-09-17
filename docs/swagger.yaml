@@ -1,6 +1,6 @@
 basePath: /
 definitions:
-  models.APIResponse:
+  github_com_guoxiangwen_go-QQ_internal_models.APIResponse:
     properties:
       code:
         description: 响应码
@@ -11,7 +11,7 @@ definitions:
         description: 响应消息
         type: string
     type: object
-  models.AuthResponse:
+  github_com_guoxiangwen_go-QQ_internal_models.AuthResponse:
     properties:
       expire_at:
         description: 过期时间戳
@@ -21,10 +21,10 @@ definitions:
         type: string
       user:
         allOf:
-        - $ref: '#/definitions/models.User'
+        - $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.User'
         description: 用户信息
     type: object
-  models.LoginRequest:
+  github_com_guoxiangwen_go-QQ_internal_models.LoginRequest:
     properties:
       password:
         description: 密码
@@ -36,7 +36,7 @@ definitions:
     - password
     - username
     type: object
-  models.Message:
+  github_com_guoxiangwen_go-QQ_internal_models.Message:
     properties:
       content:
         description: 消息内容
@@ -63,7 +63,7 @@ definitions:
         description: 消息类型：text, image, file
         type: string
     type: object
-  models.OnlineUsersResponse:
+  github_com_guoxiangwen_go-QQ_internal_models.OnlineUsersResponse:
     properties:
       count:
         description: 在线用户数量
@@ -71,10 +71,10 @@ definitions:
       users:
         description: 在线用户列表
         items:
-          $ref: '#/definitions/models.User'
+          $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.User'
         type: array
     type: object
-  models.RegisterRequest:
+  github_com_guoxiangwen_go-QQ_internal_models.RegisterRequest:
     properties:
       nickname:
         description: 昵称
@@ -95,7 +95,7 @@ definitions:
     - password
     - username
     type: object
-  models.SendMessageRequest:
+  github_com_guoxiangwen_go-QQ_internal_models.SendMessageRequest:
     properties:
       content:
         description: 消息内容
@@ -118,7 +118,7 @@ definitions:
     - content
     - type
     type: object
-  models.User:
+  github_com_guoxiangwen_go-QQ_internal_models.User:
     properties:
       avatar:
         description: 头像URL
@@ -167,7 +167,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/models.LoginRequest'
+          $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.LoginRequest'
       produces:
       - application/json
       responses:
@@ -175,15 +175,15 @@ paths:
           description: 登录成功
           schema:
             allOf:
-            - $ref: '#/definitions/models.APIResponse'
+            - $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/models.AuthResponse'
+                  $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.AuthResponse'
               type: object
         "401":
           description: 用户名或密码错误
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
       summary: 用户登录
       tags:
       - 用户管理
@@ -213,25 +213,25 @@ paths:
           description: 获取成功
           schema:
             allOf:
-            - $ref: '#/definitions/models.APIResponse'
+            - $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
             - properties:
                 data:
                   items:
-                    $ref: '#/definitions/models.Message'
+                    $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.Message'
                   type: array
               type: object
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
         "401":
           description: 未授权
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
       security:
       - BearerAuth: []
       summary: 获取消息历史
@@ -247,7 +247,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/models.SendMessageRequest'
+          $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.SendMessageRequest'
       produces:
       - application/json
       responses:
@@ -255,19 +255,19 @@ paths:
           description: 消息发送成功
           schema:
             allOf:
-            - $ref: '#/definitions/models.APIResponse'
+            - $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/models.Message'
+                  $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.Message'
               type: object
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
         "401":
           description: 未授权
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
       security:
       - BearerAuth: []
       summary: 发送消息
@@ -285,15 +285,15 @@ paths:
           description: 获取成功
           schema:
             allOf:
-            - $ref: '#/definitions/models.APIResponse'
+            - $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/models.User'
+                  $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.User'
               type: object
         "401":
           description: 未授权
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
       security:
       - BearerAuth: []
       summary: 获取用户资料
@@ -310,7 +310,7 @@ paths:
         name: request
         required: true
         schema:
-          $ref: '#/definitions/models.RegisterRequest'
+          $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.RegisterRequest'
       produces:
       - application/json
       responses:
@@ -318,15 +318,15 @@ paths:
           description: 注册成功
           schema:
             allOf:
-            - $ref: '#/definitions/models.APIResponse'
+            - $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/models.User'
+                  $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.User'
               type: object
         "400":
           description: 请求参数错误
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
       summary: 用户注册
       tags:
       - 用户管理
@@ -342,19 +342,19 @@ paths:
           description: 获取成功
           schema:
             allOf:
-            - $ref: '#/definitions/models.APIResponse'
+            - $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
             - properties:
                 data:
-                  $ref: '#/definitions/models.OnlineUsersResponse'
+                  $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.OnlineUsersResponse'
               type: object
         "401":
           description: 未授权
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
         "500":
           description: 服务器内部错误
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
       security:
       - BearerAuth: []
       summary: 获取在线用户列表
@@ -375,7 +375,7 @@ paths:
         "401":
           description: 未授权
           schema:
-            $ref: '#/definitions/models.APIResponse'
+            $ref: '#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse'
       security:
       - BearerAuth: []
       summary: WebSocket连接

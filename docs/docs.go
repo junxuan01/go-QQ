@@ -44,7 +44,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/models.LoginRequest"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.LoginRequest"
                         }
                     }
                 ],
@@ -54,13 +54,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/models.APIResponse"
+                                    "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/models.AuthResponse"
+                                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.AuthResponse"
                                         }
                                     }
                                 }
@@ -70,7 +70,7 @@ const docTemplate = `{
                     "401": {
                         "description": "用户名或密码错误",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     }
                 }
@@ -121,7 +121,7 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/models.APIResponse"
+                                    "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                                 },
                                 {
                                     "type": "object",
@@ -129,7 +129,7 @@ const docTemplate = `{
                                         "data": {
                                             "type": "array",
                                             "items": {
-                                                "$ref": "#/definitions/models.Message"
+                                                "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.Message"
                                             }
                                         }
                                     }
@@ -140,19 +140,19 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     },
                     "401": {
                         "description": "未授权",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     }
                 }
@@ -181,7 +181,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/models.SendMessageRequest"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.SendMessageRequest"
                         }
                     }
                 ],
@@ -191,13 +191,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/models.APIResponse"
+                                    "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/models.Message"
+                                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.Message"
                                         }
                                     }
                                 }
@@ -207,13 +207,13 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     },
                     "401": {
                         "description": "未授权",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     }
                 }
@@ -243,13 +243,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/models.APIResponse"
+                                    "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/models.User"
+                                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.User"
                                         }
                                     }
                                 }
@@ -259,7 +259,7 @@ const docTemplate = `{
                     "401": {
                         "description": "未授权",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     }
                 }
@@ -285,7 +285,7 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/models.RegisterRequest"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.RegisterRequest"
                         }
                     }
                 ],
@@ -295,13 +295,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/models.APIResponse"
+                                    "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/models.User"
+                                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.User"
                                         }
                                     }
                                 }
@@ -311,7 +311,7 @@ const docTemplate = `{
                     "400": {
                         "description": "请求参数错误",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     }
                 }
@@ -341,13 +341,13 @@ const docTemplate = `{
                         "schema": {
                             "allOf": [
                                 {
-                                    "$ref": "#/definitions/models.APIResponse"
+                                    "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                                 },
                                 {
                                     "type": "object",
                                     "properties": {
                                         "data": {
-                                            "$ref": "#/definitions/models.OnlineUsersResponse"
+                                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.OnlineUsersResponse"
                                         }
                                     }
                                 }
@@ -357,13 +357,13 @@ const docTemplate = `{
                     "401": {
                         "description": "未授权",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     },
                     "500": {
                         "description": "服务器内部错误",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     }
                 }
@@ -397,7 +397,7 @@ const docTemplate = `{
                     "401": {
                         "description": "未授权",
                         "schema": {
-                            "$ref": "#/definitions/models.APIResponse"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.APIResponse"
                         }
                     }
                 }
@@ -405,7 +405,7 @@ const docTemplate = `{
         }
     },
     "definitions": {
-        "models.APIResponse": {
+        "github_com_guoxiangwen_go-QQ_internal_models.APIResponse": {
             "type": "object",
             "properties": {
                 "code": {
@@ -421,7 +421,7 @@ const docTemplate = `{
                 }
             }
         },
-        "models.AuthResponse": {
+        "github_com_guoxiangwen_go-QQ_internal_models.AuthResponse": {
             "type": "object",
             "properties": {
                 "expire_at": {
@@ -436,13 +436,13 @@ const docTemplate = `{
                     "description": "用户信息",
                     "allOf": [
                         {
-                            "$ref": "#/definitions/models.User"
+                            "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.User"
                         }
                     ]
                 }
             }
         },
-        "models.LoginRequest": {
+        "github_com_guoxiangwen_go-QQ_internal_models.LoginRequest": {
             "type": "object",
             "required": [
                 "password",
@@ -459,7 +459,7 @@ const docTemplate = `{
                 }
             }
         },
-        "models.Message": {
+        "github_com_guoxiangwen_go-QQ_internal_models.Message": {
             "type": "object",
             "properties": {
                 "content": {
@@ -496,7 +496,7 @@ const docTemplate = `{
                 }
             }
         },
-        "models.OnlineUsersResponse": {
+        "github_com_guoxiangwen_go-QQ_internal_models.OnlineUsersResponse": {
             "type": "object",
             "properties": {
                 "count": {
@@ -507,12 +507,12 @@ const docTemplate = `{
                     "description": "在线用户列表",
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/models.User"
+                        "$ref": "#/definitions/github_com_guoxiangwen_go-QQ_internal_models.User"
                     }
                 }
             }
         },
-        "models.RegisterRequest": {
+        "github_com_guoxiangwen_go-QQ_internal_models.RegisterRequest": {
             "type": "object",
             "required": [
                 "nickname",
@@ -539,7 +539,7 @@ const docTemplate = `{
                 }
             }
         },
-        "models.SendMessageRequest": {
+        "github_com_guoxiangwen_go-QQ_internal_models.SendMessageRequest": {
             "type": "object",
             "required": [
                 "content",
@@ -570,7 +570,7 @@ const docTemplate = `{
                 }
             }
         },
-        "models.User": {
+        "github_com_guoxiangwen_go-QQ_internal_models.User": {
             "type": "object",
             "properties": {
                 "avatar": {

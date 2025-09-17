@@ -27,6 +27,25 @@ func NewHandler(userService service.UserService, messageService service.MessageS
 	}
 }
 
+// CORSMiddleware CORS中间件
+func (h *Handler) CORSMiddleware(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		// 设置CORS头部 - 允许所有源（开发环境）
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With, Accept, Origin")
+		w.Header().Set("Access-Control-Max-Age", "86400") // 24小时
+
+		// 处理预检请求
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+
+		next(w, r)
+	}
+}
+
 // Register 用户注册
 // @Summary 用户注册
 // @Description 创建新用户账户
@@ -342,4 +361,16 @@ func (h *Handler) writeError(w http.ResponseWriter, statusCode int, message stri
 // getUserIDFromContext 从请求上下文获取用户ID
 func (h *Handler) getUserIDFromContext(r *http.Request) string {
 	return r.Header.Get("X-User-ID")
+}
+
+// HandleMessages 处理消息相关请求（根据HTTP方法路由）
+func (h *Handler) HandleMessages(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodPost:
+		h.SendMessage(w, r)
+	case http.MethodGet:
+		h.GetMessages(w, r)
+	default:
+		h.writeError(w, http.StatusMethodNotAllowed, "方法不允许")
+	}
 }
