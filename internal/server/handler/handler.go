@@ -5,9 +5,11 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/guoxiangwen/go-QQ/internal/models"
 	"github.com/guoxiangwen/go-QQ/internal/server/service"
+	applogger "github.com/guoxiangwen/go-QQ/pkg/logger"
 	"github.com/guoxiangwen/go-QQ/pkg/websocket"
 )
 
@@ -16,15 +18,27 @@ type Handler struct {
 	userService    service.UserService
 	messageService service.MessageService
 	hub            *websocket.Hub
+	logger         applogger.Logger
 }
 
 // NewHandler 创建新的处理器
 func NewHandler(userService service.UserService, messageService service.MessageService, hub *websocket.Hub) *Handler {
+	// 默认创建一个简单日志器（info级别，输出到stdout）。后续可从配置注入。
+	l, _ := applogger.NewSimpleLogger("info", "stdout", "")
 	return &Handler{
 		userService:    userService,
 		messageService: messageService,
 		hub:            hub,
+		logger:         l,
 	}
+}
+
+// WithLogger 允许外部注入自定义 logger
+func (h *Handler) WithLogger(l applogger.Logger) *Handler {
+	if l != nil {
+		h.logger = l
+	}
+	return h
 }
 
 // CORSMiddleware CORS中间件
@@ -39,11 +53,38 @@ func (h *Handler) CORSMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		// 处理预检请求
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusOK)
+			h.logger.Debug("CORS 预检请求: %s %s", r.Method, r.URL.Path)
 			return
 		}
 
 		next(w, r)
 	}
+}
+
+// LoggingMiddleware 请求日志中间件
+func (h *Handler) LoggingMiddleware(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+
+		// 包装ResponseWriter以捕获状态码
+		lrw := &loggingResponseWriter{ResponseWriter: w, status: http.StatusOK}
+
+		next(lrw, r)
+
+		duration := time.Since(start)
+		userID := r.Header.Get("X-User-ID")
+		h.logger.Info("%s %s status=%d duration=%s user=%s ua=%s", r.Method, r.URL.Path, lrw.status, duration, userID, r.UserAgent())
+	}
+}
+
+type loggingResponseWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (lrw *loggingResponseWriter) WriteHeader(code int) {
+	lrw.status = code
+	lrw.ResponseWriter.WriteHeader(code)
 }
 
 // Register 用户注册
@@ -68,12 +109,15 @@ func (h *Handler) Register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.logger.Debug("尝试注册用户: %s", req.Username)
 	user, err := h.userService.Register(&req)
 	if err != nil {
+		h.logger.Warn("注册失败 user=%s err=%s", req.Username, err.Error())
 		h.writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
+	h.logger.Info("注册成功 user=%s id=%s", user.Username, user.ID)
 	h.writeResponse(w, http.StatusCreated, "注册成功", user)
 }
 
@@ -99,12 +143,15 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.logger.Debug("尝试登录 user=%s", req.Username)
 	authResp, err := h.userService.Login(&req)
 	if err != nil {
+		h.logger.Warn("登录失败 user=%s err=%s", req.Username, err.Error())
 		h.writeError(w, http.StatusUnauthorized, err.Error())
 		return
 	}
 
+	h.logger.Info("登录成功 user=%s", req.Username)
 	h.writeResponse(w, http.StatusOK, "登录成功", authResp)
 }
 
@@ -169,8 +216,10 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.logger.Debug("发送消息 from=%s to=%s", userID, req.ToUserID)
 	message, err := h.messageService.SendMessage(&req, userID)
 	if err != nil {
+		h.logger.Warn("发送消息失败 from=%s to=%s err=%s", userID, req.ToUserID, err.Error())
 		h.writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -186,6 +235,7 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	h.logger.Info("消息发送成功 id=%s from=%s to=%s", message.ID, message.FromUserID, message.ToUserID)
 	h.writeResponse(w, http.StatusCreated, "消息发送成功", message)
 }
 

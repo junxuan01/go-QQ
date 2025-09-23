@@ -82,17 +82,19 @@ func setupRoutes(h *handler.Handler) {
 		http.ServeFile(w, r, "docs/swagger.json")
 	})
 
-	// 公开路由（不需要认证，但需要CORS支持）
-	http.HandleFunc("/api/register", h.CORSMiddleware(h.Register))
-	http.HandleFunc("/api/login", h.CORSMiddleware(h.Login))
+	wrap := func(f http.HandlerFunc) http.HandlerFunc { return h.LoggingMiddleware(h.CORSMiddleware(f)) }
 
-	// 需要认证的路由（同时需要CORS支持）
-	http.HandleFunc("/api/profile", h.CORSMiddleware(h.AuthMiddleware(h.GetProfile)))
-	http.HandleFunc("/api/messages", h.CORSMiddleware(h.AuthMiddleware(h.HandleMessages)))
-	http.HandleFunc("/api/messages/history", h.CORSMiddleware(h.AuthMiddleware(h.GetMessages)))
-	http.HandleFunc("/api/users/online", h.CORSMiddleware(h.AuthMiddleware(h.GetOnlineUsers)))
-	http.HandleFunc("/ws", h.AuthMiddleware(h.WebSocket)) // WebSocket 不需要CORS预检
-	
+	// 公开路由（不需要认证）
+	http.HandleFunc("/api/register", wrap(h.Register))
+	http.HandleFunc("/api/login", wrap(h.Login))
+
+	// 需要认证的路由
+	http.HandleFunc("/api/profile", wrap(h.AuthMiddleware(h.GetProfile)))
+	http.HandleFunc("/api/messages", wrap(h.AuthMiddleware(h.HandleMessages)))
+	http.HandleFunc("/api/messages/history", wrap(h.AuthMiddleware(h.GetMessages)))
+	http.HandleFunc("/api/users/online", wrap(h.AuthMiddleware(h.GetOnlineUsers)))
+	http.HandleFunc("/ws", h.LoggingMiddleware(h.AuthMiddleware(h.WebSocket))) // WebSocket 不需要CORS预检(不加CORS预检)
+
 	// 静态文件服务（可选，用于提供简单的Web界面）
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {
